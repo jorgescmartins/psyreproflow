@@ -86,6 +86,37 @@ print(reshape(grid[c("effect", "r", "n_super")],
 cat("\nFull grid (Superpower vs analytic pwr cross-check):\n")
 print(grid[c("effect", "r", "d", "dz", "n_super", "n_pwr")], row.names = FALSE)
 
+## ---- Plot: required N by correlation, one line per effect size --------------
+# Recompute on a finer r grid for a smooth curve, then plot on a log-y axis so
+# small and large effects are both legible on one panel.
+r_fine <- seq(0.3, 0.7, by = 0.05)
+plot_grid <- expand.grid(effect = names(effects), r = r_fine,
+                         stringsAsFactors = FALSE)
+plot_grid$d  <- effects[plot_grid$effect]
+plot_grid$dz <- plot_grid$d / sqrt(2 * (1 - plot_grid$r))
+plot_grid$n  <- mapply(function(dz) {
+  ceiling(pwr.t.test(d = dz, power = target, sig.level = alpha,
+                     type = "paired", alternative = "two.sided")$n)
+}, plot_grid$dz)
+
+png("analysis/power_within_anova.png", width = 1200, height = 780, res = 150)
+cols <- c("small" = "#4C72B0", "medium" = "#DD8452", "large" = "#55A868")
+labels <- names(effects)
+plot(NA, xlim = range(r_fine), ylim = range(plot_grid$n), log = "y",
+     xlab = "Correlation between conditions, r",
+     ylab = "Required N (subjects) - log scale",
+     main = sprintf("Required N for %d%% power, two-sided alpha = %.2f\n2-condition within-subjects ANOVA (paired)",
+                    target * 100, alpha))
+grid(lty = 3)
+for (lab in labels) {
+  sub <- plot_grid[plot_grid$effect == lab, ]
+  key <- sub("(small|medium|large).*", "\\1", lab)
+  lines(sub$r, sub$n, col = cols[key], lwd = 2, type = "b", pch = 19)
+}
+legend("topright", legend = labels, col = cols, lwd = 2, pch = 19,
+       bty = "n", title = "Effect size (raw d)")
+dev.off()
+
 ## ---- Optional: power curve over N for each correlation (medium effect) -------
 # Uncomment to visualise power as a function of N at the medium benchmark.
 # des <- ANOVA_design(design = "2w", n = 10, mu = c(0, 0.5), sd = 1, r = 0.5,

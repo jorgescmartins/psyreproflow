@@ -24,6 +24,8 @@ which is why it's preferable to an Mplus Monte Carlo for a clean design.
 
 *N* = number of subjects (each measured under both conditions).
 
+![Required N by effect size and correlation](power_within_anova.png)
+
 ## Reproduce
 
 ```r
